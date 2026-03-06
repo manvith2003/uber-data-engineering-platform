@@ -1,0 +1,30 @@
+name: daily_silver_validation
+config_version: 1.0
+
+template_name: null
+module_name: great_expectations.checkpoint
+class_name: Checkpoint
+
+run_name_template: "silver_validation_%Y%m%d_%H%M%S"
+
+expectation_suite_name: ride_events_suite
+
+action_list:
+  - name: store_validation_result
+    action:
+      class_name: StoreValidationResultAction
+
+  - name: store_evaluation_params
+    action:
+      class_name: StoreEvaluationParametersAction
+
+  - name: update_data_docs
+    action:
+      class_name: UpdateDataDocsAction
+
+validations:
+  - batch_request:
+      datasource_name: uber_s3_silver
+      data_connector_name: default_inferred_data_connector_name
+      data_asset_name: rides
+    expectation_suite_name: ride_events_suite

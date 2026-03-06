@@ -1,0 +1,100 @@
+version: 2
+
+sources:
+  - name: raw
+    database: UBER_ANALYTICS
+    schema: RAW
+    tables:
+      - name: fact_rides
+        description: "Raw ride events loaded from S3 Gold layer"
+        columns:
+          - name: ride_id
+            tests:
+              - not_null
+              - unique
+          - name: ride_timestamp
+            tests:
+              - not_null
+          - name: rider_id
+            tests:
+              - not_null
+          - name: driver_id
+            tests:
+              - not_null
+
+models:
+  - name: stg_rides
+    description: "Staged and cleaned ride events with standardized column names and types"
+    columns:
+      - name: ride_id
+        description: "Unique ride identifier"
+        tests:
+          - not_null
+          - unique
+      - name: ride_timestamp
+        description: "Timestamp of the ride event"
+        tests:
+          - not_null
+      - name: fare_amount
+        description: "Total fare in USD"
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+              inclusive: true
+      - name: distance_miles
+        description: "Trip distance in miles"
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              inclusive: true
+      - name: surge_multiplier
+        description: "Surge pricing multiplier"
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 1.0
+              max_value: 5.0
+      - name: vehicle_type
+        tests:
+          - accepted_values:
+              values: ['UberX', 'UberXL', 'UberBlack', 'UberPool', 'UberComfort', 'UberGreen']
+      - name: payment_type
+        tests:
+          - accepted_values:
+              values: ['CREDIT_CARD', 'DEBIT_CARD', 'CASH', 'WALLET', 'UPI']
+
+  - name: fct_daily_rides
+    description: "Daily aggregated ride metrics by city"
+    columns:
+      - name: ride_date
+        tests:
+          - not_null
+      - name: city
+        tests:
+          - not_null
+      - name: total_rides
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: total_revenue
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+
+  - name: dim_drivers
+    description: "Driver dimension with performance metrics and tier classification"
+    columns:
+      - name: driver_id
+        tests:
+          - not_null
+          - unique
+      - name: performance_tier
+        tests:
+          - accepted_values:
+              values: ['PLATINUM', 'GOLD', 'SILVER', 'BRONZE']
+      - name: avg_rating
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 1.0
+              max_value: 5.0

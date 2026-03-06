@@ -1,0 +1,167 @@
+{
+    "expectation_suite_name": "ride_events_suite",
+    "ge_cloud_id": null,
+    "expectations": [
+        {
+            "expectation_type": "expect_table_row_count_to_be_between",
+            "kwargs": {
+                "min_value": 1
+            },
+            "meta": {
+                "notes": "Table should never be empty"
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_not_be_null",
+            "kwargs": {
+                "column": "ride_id"
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_be_unique",
+            "kwargs": {
+                "column": "ride_id"
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_not_be_null",
+            "kwargs": {
+                "column": "timestamp"
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_not_be_null",
+            "kwargs": {
+                "column": "rider_id"
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_not_be_null",
+            "kwargs": {
+                "column": "driver_id"
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_be_between",
+            "kwargs": {
+                "column": "pickup_latitude",
+                "min_value": -90,
+                "max_value": 90
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_be_between",
+            "kwargs": {
+                "column": "pickup_longitude",
+                "min_value": -180,
+                "max_value": 180
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_be_between",
+            "kwargs": {
+                "column": "dropoff_latitude",
+                "min_value": -90,
+                "max_value": 90
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_be_between",
+            "kwargs": {
+                "column": "dropoff_longitude",
+                "min_value": -180,
+                "max_value": 180
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_be_between",
+            "kwargs": {
+                "column": "fare_amount",
+                "min_value": 0
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_be_between",
+            "kwargs": {
+                "column": "surge_multiplier",
+                "min_value": 1.0,
+                "max_value": 5.0
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_be_between",
+            "kwargs": {
+                "column": "distance_miles",
+                "min_value": 0
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_be_between",
+            "kwargs": {
+                "column": "tip_amount",
+                "min_value": 0
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_be_in_set",
+            "kwargs": {
+                "column": "ride_status",
+                "value_set": [
+                    "REQUESTED",
+                    "ACCEPTED",
+                    "IN_PROGRESS",
+                    "COMPLETED",
+                    "CANCELLED"
+                ]
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_be_in_set",
+            "kwargs": {
+                "column": "vehicle_type",
+                "value_set": [
+                    "UberX",
+                    "UberXL",
+                    "UberBlack",
+                    "UberPool",
+                    "UberComfort",
+                    "UberGreen"
+                ]
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_be_in_set",
+            "kwargs": {
+                "column": "payment_type",
+                "value_set": [
+                    "CREDIT_CARD",
+                    "DEBIT_CARD",
+                    "CASH",
+                    "WALLET",
+                    "UPI"
+                ]
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_be_between",
+            "kwargs": {
+                "column": "driver_rating",
+                "min_value": 1.0,
+                "max_value": 5.0,
+                "mostly": 0.95
+            }
+        },
+        {
+            "expectation_type": "expect_column_values_to_be_between",
+            "kwargs": {
+                "column": "rider_rating",
+                "min_value": 1.0,
+                "max_value": 5.0,
+                "mostly": 0.95
+            }
+        }
+    ],
+    "meta": {
+        "great_expectations_version": "0.18.0"
+    }
+}

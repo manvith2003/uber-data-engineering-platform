@@ -1,0 +1,136 @@
+{
+    "Comment": "Uber Data Engineering ETL Pipeline - Step Functions",
+    "StartAt": "RunBronzeCrawler",
+    "States": {
+        "RunBronzeCrawler": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::glue:startCrawler",
+            "Parameters": {
+                "Name": "uber-de-dev-bronze-crawler"
+            },
+            "Next": "WaitForBronzeCrawler",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "Next": "PipelineFailed"
+                }
+            ]
+        },
+        "WaitForBronzeCrawler": {
+            "Type": "Wait",
+            "Seconds": 120,
+            "Next": "CheckCrawlerStatus"
+        },
+        "CheckCrawlerStatus": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::glue:getCrawler",
+            "Parameters": {
+                "Name": "uber-de-dev-bronze-crawler"
+            },
+            "Next": "IsCrawlerDone"
+        },
+        "IsCrawlerDone": {
+            "Type": "Choice",
+            "Choices": [
+                {
+                    "Variable": "$.Crawler.State",
+                    "StringEquals": "READY",
+                    "Next": "BronzeToSilverETL"
+                }
+            ],
+            "Default": "WaitForBronzeCrawler"
+        },
+        "BronzeToSilverETL": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::glue:startJobRun.sync",
+            "Parameters": {
+                "JobName": "uber-de-dev-bronze-to-silver",
+                "Arguments": {
+                    "--BRONZE_BUCKET": "uber-de-dev-bronze",
+                    "--SILVER_BUCKET": "uber-de-dev-silver",
+                    "--DATABASE_NAME": "uber_de_dev_db"
+                }
+            },
+            "TimeoutSeconds": 7200,
+            "Next": "SilverToGoldETL",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "Next": "PipelineFailed",
+                    "ResultPath": "$.error"
+                }
+            ]
+        },
+        "SilverToGoldETL": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::glue:startJobRun.sync",
+            "Parameters": {
+                "JobName": "uber-de-dev-silver-to-gold",
+                "Arguments": {
+                    "--SILVER_BUCKET": "uber-de-dev-silver",
+                    "--GOLD_BUCKET": "uber-de-dev-gold",
+                    "--DATABASE_NAME": "uber_de_dev_db"
+                }
+            },
+            "TimeoutSeconds": 7200,
+            "Next": "RunGoldCrawler",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "Next": "PipelineFailed",
+                    "ResultPath": "$.error"
+                }
+            ]
+        },
+        "RunGoldCrawler": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::glue:startCrawler",
+            "Parameters": {
+                "Name": "uber-de-dev-gold-crawler"
+            },
+            "Next": "NotifySuccess",
+            "Catch": [
+                {
+                    "ErrorEquals": [
+                        "States.ALL"
+                    ],
+                    "Next": "PipelineFailed"
+                }
+            ]
+        },
+        "NotifySuccess": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::sns:publish",
+            "Parameters": {
+                "TopicArn": "arn:aws:sns:us-east-1:ACCOUNT_ID:uber-de-dev-pipeline-alerts",
+                "Message": "ETL Pipeline completed successfully",
+                "Subject": "[SUCCESS] Uber DE ETL Pipeline"
+            },
+            "Next": "PipelineSucceeded"
+        },
+        "PipelineSucceeded": {
+            "Type": "Succeed"
+        },
+        "PipelineFailed": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::sns:publish",
+            "Parameters": {
+                "TopicArn": "arn:aws:sns:us-east-1:ACCOUNT_ID:uber-de-dev-pipeline-alerts",
+                "Message.$": "States.Format('ETL Pipeline failed: {}', $.error)",
+                "Subject": "[FAILURE] Uber DE ETL Pipeline"
+            },
+            "Next": "FailState"
+        },
+        "FailState": {
+            "Type": "Fail",
+            "Error": "ETLPipelineError",
+            "Cause": "One or more ETL stages failed. Check CloudWatch logs."
+        }
+    }
+}

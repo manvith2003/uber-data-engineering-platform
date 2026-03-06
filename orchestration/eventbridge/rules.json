@@ -1,0 +1,44 @@
+{
+    "rules": [
+        {
+            "name": "uber-de-daily-etl",
+            "description": "Trigger daily batch ETL pipeline via Step Functions",
+            "schedule_expression": "cron(0 2 * * ? *)",
+            "state": "ENABLED",
+            "targets": [
+                {
+                    "arn": "arn:aws:states:us-east-1:ACCOUNT_ID:stateMachine:uber-de-dev-etl-pipeline",
+                    "role_arn": "arn:aws:iam::ACCOUNT_ID:role/uber-de-eventbridge-role",
+                    "input": {
+                        "execution_date": "<aws.scheduler.scheduled-time>",
+                        "pipeline": "batch_etl"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "uber-de-hourly-crawler",
+            "description": "Run Bronze crawler every 6 hours to pick up new data",
+            "schedule_expression": "rate(6 hours)",
+            "state": "ENABLED",
+            "targets": [
+                {
+                    "arn": "arn:aws:glue:us-east-1:ACCOUNT_ID:crawler/uber-de-dev-bronze-crawler",
+                    "role_arn": "arn:aws:iam::ACCOUNT_ID:role/uber-de-eventbridge-role"
+                }
+            ]
+        },
+        {
+            "name": "uber-de-stream-health-check",
+            "description": "Trigger streaming health checks every 15 minutes",
+            "schedule_expression": "rate(15 minutes)",
+            "state": "ENABLED",
+            "targets": [
+                {
+                    "arn": "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:uber-de-dev-health-checker",
+                    "role_arn": "arn:aws:iam::ACCOUNT_ID:role/uber-de-eventbridge-role"
+                }
+            ]
+        }
+    ]
+}

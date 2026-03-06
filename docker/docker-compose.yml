@@ -1,0 +1,131 @@
+version: '3.8'
+
+services:
+  # LocalStack: Simulates AWS services locally
+  localstack:
+    image: localstack/localstack:latest
+    container_name: uber-de-localstack
+    ports:
+      - "4566:4566"      # LocalStack Gateway
+      - "4510-4559:4510-4559"  # Service port range
+    environment:
+      - SERVICES=s3,kinesis,dynamodb,lambda,glue,sqs,sns,sts,iam,cloudwatch,stepfunctions
+      - DEBUG=0
+      - DEFAULT_REGION=us-east-1
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    volumes:
+      - "./localstack/init.sh:/etc/localstack/init/ready.d/init.sh"
+      - "localstack_data:/var/lib/localstack"
+      - "/var/run/docker.sock:/var/run/docker.sock"
+    networks:
+      - uber-de-network
+
+  # Kafka (Confluent Platform)
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.0
+    container_name: uber-de-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - uber-de-network
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: uber-de-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    networks:
+      - uber-de-network
+
+  # PostgreSQL (Redshift substitute for local development)
+  postgres:
+    image: postgres:16-alpine
+    container_name: uber-de-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: uber_analytics
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: localdev123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - "../data_warehouse/redshift/ddl/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql"
+    networks:
+      - uber-de-network
+
+  # Airflow Webserver
+  airflow-webserver:
+    image: apache/airflow:2.8.0-python3.12
+    container_name: uber-de-airflow-webserver
+    depends_on:
+      - postgres
+    ports:
+      - "8080:8080"
+    environment:
+      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://admin:localdev123@postgres:5432/uber_analytics
+      - AIRFLOW__CORE__FERNET_KEY=your-fernet-key-here
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - AIRFLOW__WEBSERVER__SECRET_KEY=your-secret-key
+      - AWS_DEFAULT_REGION=us-east-1
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+    volumes:
+      - "../orchestration/airflow/dags:/opt/airflow/dags"
+    command: >
+      bash -c "airflow db init &&
+               airflow users create --username admin --password admin --firstname Admin --lastname User --email admin@example.com --role Admin &&
+               airflow webserver"
+    networks:
+      - uber-de-network
+
+  airflow-scheduler:
+    image: apache/airflow:2.8.0-python3.12
+    container_name: uber-de-airflow-scheduler
+    depends_on:
+      - airflow-webserver
+    environment:
+      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://admin:localdev123@postgres:5432/uber_analytics
+      - AIRFLOW__CORE__FERNET_KEY=your-fernet-key-here
+      - AWS_DEFAULT_REGION=us-east-1
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+    volumes:
+      - "../orchestration/airflow/dags:/opt/airflow/dags"
+    command: airflow scheduler
+    networks:
+      - uber-de-network
+
+  # Spark for local PySpark jobs
+  spark-master:
+    image: bitnami/spark:3.5
+    container_name: uber-de-spark
+    ports:
+      - "8081:8080"
+      - "7077:7077"
+    environment:
+      - SPARK_MODE=master
+    volumes:
+      - "../batch_processing:/opt/spark-apps"
+    networks:
+      - uber-de-network
+
+volumes:
+  localstack_data:
+  postgres_data:
+
+networks:
+  uber-de-network:
+    driver: bridge

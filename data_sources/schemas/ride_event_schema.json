@@ -1,0 +1,109 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "UberRideEvent",
+  "description": "Schema for Uber ride events in the data engineering pipeline",
+  "type": "object",
+  "required": [
+    "ride_id", "timestamp", "rider_id", "driver_id",
+    "pickup_latitude", "pickup_longitude",
+    "dropoff_latitude", "dropoff_longitude",
+    "ride_status"
+  ],
+  "properties": {
+    "ride_id": {
+      "type": "string",
+      "description": "Unique identifier for the ride",
+      "pattern": "^RIDE-[A-Z0-9]{12}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of the event"
+    },
+    "rider_id": {
+      "type": "string",
+      "description": "Unique identifier for the rider"
+    },
+    "driver_id": {
+      "type": "string",
+      "description": "Unique identifier for the driver"
+    },
+    "pickup_latitude": {
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90
+    },
+    "pickup_longitude": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180
+    },
+    "dropoff_latitude": {
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90
+    },
+    "dropoff_longitude": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180
+    },
+    "ride_status": {
+      "type": "string",
+      "enum": ["REQUESTED", "ACCEPTED", "IN_PROGRESS", "COMPLETED", "CANCELLED"]
+    },
+    "fare_amount": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Total fare in USD"
+    },
+    "surge_multiplier": {
+      "type": "number",
+      "minimum": 1.0,
+      "maximum": 5.0,
+      "default": 1.0
+    },
+    "distance_miles": {
+      "type": "number",
+      "minimum": 0
+    },
+    "duration_minutes": {
+      "type": "number",
+      "minimum": 0
+    },
+    "payment_type": {
+      "type": "string",
+      "enum": ["CREDIT_CARD", "DEBIT_CARD", "CASH", "WALLET", "UPI"]
+    },
+    "vehicle_type": {
+      "type": "string",
+      "enum": ["UberX", "UberXL", "UberBlack", "UberPool", "UberComfort", "UberGreen"]
+    },
+    "city": {
+      "type": "string"
+    },
+    "driver_rating": {
+      "type": "number",
+      "minimum": 1.0,
+      "maximum": 5.0
+    },
+    "rider_rating": {
+      "type": "number",
+      "minimum": 1.0,
+      "maximum": 5.0
+    },
+    "tip_amount": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0
+    },
+    "weather_condition": {
+      "type": "string",
+      "enum": ["CLEAR", "RAIN", "SNOW", "FOG", "STORM"]
+    },
+    "traffic_condition": {
+      "type": "string",
+      "enum": ["LOW", "MODERATE", "HIGH", "SEVERE"]
+    }
+  }
+}

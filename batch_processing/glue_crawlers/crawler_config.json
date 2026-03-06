@@ -1,0 +1,39 @@
+{
+    "crawlers": [
+        {
+            "name": "uber-de-bronze-crawler",
+            "database": "uber_de_db",
+            "s3_target": "s3://uber-de-dev-bronze/rides/",
+            "schedule": "cron(0 */6 * * ? *)",
+            "description": "Crawl raw ride event data in Bronze layer",
+            "schema_change_policy": {
+                "update_behavior": "UPDATE_IN_DATABASE",
+                "delete_behavior": "LOG"
+            }
+        },
+        {
+            "name": "uber-de-silver-crawler",
+            "database": "uber_de_db",
+            "s3_target": "s3://uber-de-dev-silver/rides/",
+            "schedule": "cron(0 */6 * * ? *)",
+            "description": "Crawl cleaned and enriched ride data in Silver layer",
+            "schema_change_policy": {
+                "update_behavior": "UPDATE_IN_DATABASE",
+                "delete_behavior": "LOG"
+            }
+        },
+        {
+            "name": "uber-de-gold-crawler",
+            "database": "uber_de_db",
+            "s3_targets": [
+                "s3://uber-de-dev-gold/fact_rides/",
+                "s3://uber-de-dev-gold/dim_drivers/",
+                "s3://uber-de-dev-gold/dim_riders/",
+                "s3://uber-de-dev-gold/agg_daily_city_metrics/",
+                "s3://uber-de-dev-gold/agg_hourly_demand/"
+            ],
+            "schedule": "cron(0 1 * * ? *)",
+            "description": "Crawl star schema tables and aggregations in Gold layer"
+        }
+    ]
+}
