@@ -1,13 +1,19 @@
 name: Deploy Pipeline
 
+# MANUAL TRIGGER ONLY - requires AWS credentials
+# Configure AWS_ROLE_ARN in GitHub Secrets before enabling
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'terraform/**'
-      - 'ingestion/**'
-      - 'streaming/**'
-      - 'batch_processing/**'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - staging
+          - prod
 
 env:
   AWS_REGION: us-east-1
